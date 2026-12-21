@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Howler Wall">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9eef2">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0f14">
+<link rel="icon" href="data:,">
+<title>Howler Wall</title>
+<style>
+  /* Tuned for Nick's wall iPad: 5th generation, 32GB, iOS 16.7.16
+     (9.7-inch 2048x1536, about 1024x768 CSS points in landscape, A9).
+     Explicit palettes for both schemes, no auto-inversion, high contrast
+     for reading across a room. Plain flexbox + ES5, minimal animation. */
+  :root{
+    --bg:#e9eef2; --bg2:#dde6ec; --card:#ffffff; --card-line:#b9c7d2;
+    --ink:#12202c; --muted:#3d5265; --faint:#5a7185;
+    --gold:#8a5a00; --gold-bg:#f7c948; --gold-ink:#241a00;
+    --teal:#0b6e63; --btn:#eef3f7; --btn-line:#93a9ba; --btn-ink:#12202c;
+    --track:#d3dee6; --danger:#b3261e; --shadow:rgba(18,32,44,.14);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0b0f14; --bg2:#141d28; --card:#16202c; --card-line:#33465c;
+      --ink:#fff6df; --muted:#c9d4e0; --faint:#9fb0c2;
+      --gold:#f2b33d; --gold-bg:#f2b33d; --gold-ink:#1c1300;
+      --teal:#4fd1c5; --btn:#223243; --btn-line:#48637e; --btn-ink:#fff6df;
+      --track:#2a3a4c; --danger:#ff8a80; --shadow:rgba(0,0,0,.45);
+    }
+  }
+  body.dim{
+    --bg:#05070a; --bg2:#05070a; --card:#0a0e13; --card-line:#1d2733;
+    --ink:#cbbd97; --muted:#8d99a8; --faint:#66727f;
+    --gold:#a87e2a; --gold-bg:#a87e2a; --gold-ink:#0d0900;
+    --teal:#2e7d74; --btn:#111922; --btn-line:#26333f; --btn-ink:#cbbd97;
+    --track:#1a242f; --danger:#c25b53; --shadow:rgba(0,0,0,.6);
+  }
+  *{ -webkit-box-sizing:border-box; box-sizing:border-box; -webkit-tap-highlight-color:rgba(0,0,0,0); }
+  html,body{ margin:0; padding:0; }
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:-apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif;
+    min-height:100vh; padding:20px 22px;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px), 20px);
+  }
+  .wrap{ max-width:1420px; margin:0 auto; }
+
+  /* ---------- top band: clock + weather ---------- */
+  .top{ display:-webkit-flex; display:flex; -webkit-justify-content:space-between; justify-content:space-between; -webkit-align-items:stretch; align-items:stretch; margin-bottom:16px; }
+  .clockbox{ -webkit-flex:1; flex:1; padding:2px 10px 0 2px; }
+  .kicker{ color:var(--gold); font-size:14px; font-weight:800; letter-spacing:3px; text-transform:uppercase; }
+  #clock{ font-size:104px; line-height:1.02; font-weight:200; letter-spacing:-2px; font-variant-numeric:tabular-nums; }
+  #clock .ampm{ font-size:36px; font-weight:700; letter-spacing:1px; color:var(--gold); }
+  #date{ font-size:27px; font-weight:600; color:var(--muted); margin-top:2px; }
+  .weather{
+    width:340px; background:var(--card); border:1px solid var(--card-line); border-radius:24px;
+    padding:16px 22px; box-shadow:0 6px 22px var(--shadow); cursor:pointer; text-align:left;
+    font-family:inherit; color:var(--ink);
+  }
+  .weather .wlabel{ display:block; font-size:13px; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:var(--gold); }
+  #temp{ font-size:64px; line-height:1.05; font-weight:300; font-variant-numeric:tabular-nums; }
+  #cond{ font-size:21px; font-weight:700; }
+  #wdetail{ font-size:16px; color:var(--muted); line-height:1.5; margin-top:4px; }
+  #wupdated{ font-size:13px; color:var(--faint); margin-top:6px; }
+
+  /* ---------- cards ---------- */
+  .grid{ display:-webkit-flex; display:flex; -webkit-flex-wrap:wrap; flex-wrap:wrap; margin:-8px; }
+  .card{
+    width:calc(33.333% - 16px); margin:8px; background:var(--card);
+    border:1px solid var(--card-line); border-radius:24px; padding:20px 22px;
+    box-shadow:0 6px 22px var(--shadow);
+  }
+  .card.wide{ width:calc(66.666% - 16px); }
+  .card h2{ margin:0 0 12px; font-size:15px; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:var(--gold); }
+  .badge{
+    display:inline-block; vertical-align:2px; margin-left:8px; padding:3px 9px; border-radius:999px;
+    background:var(--track); color:var(--muted); font-size:11px; font-weight:800; letter-spacing:1px;
+  }
+  .big{ font-size:32px; line-height:1.25; font-weight:700; }
+  .card p{ margin:6px 0 12px; }
+  .muted{ color:var(--muted); font-size:18px; line-height:1.5; }
+  .status{ color:var(--teal); font-size:17px; font-weight:700; line-height:1.45; min-height:24px; margin-top:10px; }
+
+  button, .scene-btn{
+    -webkit-appearance:none; appearance:none; font-family:inherit;
+    border:1px solid var(--btn-line); background:var(--btn); color:var(--btn-ink);
+    border-radius:16px; padding:14px 18px; font-size:19px; font-weight:700;
+    margin:0 8px 10px 0; cursor:pointer; min-height:56px; min-width:56px;
+  }
+  .scene-btn{
+    display:inline-block; width:calc(50% - 10px); text-align:center;
+    text-decoration:none; vertical-align:top;
+  }
+  button:active, .scene-btn:active{ background:var(--gold-bg); color:var(--gold-ink); border-color:var(--gold-bg); }
+  button.on, .scene-btn.on{ background:var(--gold-bg); color:var(--gold-ink); border-color:var(--gold-bg); }
+  button.small{ min-height:48px; padding:10px 14px; font-size:16px; border-radius:13px; }
+  button:focus-visible, .scene-btn:focus-visible{ outline:3px solid var(--teal); outline-offset:2px; }
+
+  /* ---------- chore quest ---------- */
+  .quest{
+    display:-webkit-flex; display:flex; -webkit-justify-content:space-between; justify-content:space-between;
+    -webkit-align-items:center; align-items:center; width:100%; text-align:left;
+    margin:0 0 8px; padding:12px 16px; min-height:58px; font-size:20px;
+  }
+  .quest .qxp{ color:var(--gold); font-weight:800; white-space:nowrap; margin-left:12px; }
+  .quest .qcount{ color:var(--faint); font-size:15px; font-weight:700; margin-left:8px; white-space:nowrap; }
+  .xpbar-wrap{ margin:14px 0 6px; }
+  .xpline{ display:-webkit-flex; display:flex; -webkit-justify-content:space-between; justify-content:space-between; -webkit-align-items:baseline; align-items:baseline; font-size:18px; font-weight:700; }
+  .xpline .rank{ color:var(--gold); }
+  .xpbar{ height:16px; border-radius:999px; background:var(--track); overflow:hidden; margin-top:8px; }
+  #xpfill{ height:100%; width:0%; background:var(--gold-bg); border-radius:999px; -webkit-transition:width .35s ease; transition:width .35s ease; }
+  .xpnote{ color:var(--faint); font-size:14px; margin-top:8px; }
+
+  /* ---------- timer ---------- */
+  #timer{ font-size:78px; font-weight:200; line-height:1.05; margin:2px 0 14px; font-variant-numeric:tabular-nums; letter-spacing:-1px; }
+  #timer.done{ color:var(--gold); font-weight:700; font-size:64px; letter-spacing:2px; }
+  @media (prefers-reduced-motion: no-preference){
+    #timer.done{ -webkit-animation:blink 1s steps(2,start) infinite; animation:blink 1s steps(2,start) infinite; }
+    @-webkit-keyframes blink{ to{ visibility:hidden; } }
+    @keyframes blink{ to{ visibility:hidden; } }
+  }
+
+  /* ---------- trivia ---------- */
+  #trivia{ font-size:26px; line-height:1.35; font-weight:700; min-height:106px; }
+  #answer{ display:none; margin:10px 0 14px; color:var(--teal); font-size:21px; font-weight:700; line-height:1.4; }
+
+  .footer{
+    margin-top:16px; color:var(--faint); font-size:15px; line-height:1.5;
+    display:-webkit-flex; display:flex; -webkit-justify-content:space-between; justify-content:space-between;
+    -webkit-align-items:flex-start; align-items:flex-start; -webkit-flex-wrap:wrap; flex-wrap:wrap;
+  }
+  .setup-details{ -webkit-flex:1; flex:1; min-width:260px; padding-right:16px; }
+  .setup-details summary{
+    cursor:pointer; font-weight:800; color:var(--muted);
+    min-height:44px; padding:10px 0;
+  }
+  .setup-grid{ display:-webkit-flex; display:flex; -webkit-flex-wrap:wrap; flex-wrap:wrap; margin-top:2px; }
+  .setup-grid p{ -webkit-flex:1 1 300px; flex:1 1 300px; margin:0 18px 8px 0; }
+  .setup-grid strong{ color:var(--ink); }
+
+  /* ---------- smaller widths ---------- */
+  @media (max-width:1100px){
+    #clock{ font-size:82px; }
+    .weather{ width:300px; }
+    #temp{ font-size:54px; }
+  }
+  @media (max-width:900px){
+    .card,.card.wide{ width:calc(50% - 16px); }
+    #clock{ font-size:66px; }
+    #clock .ampm{ font-size:26px; }
+    #date{ font-size:22px; }
+    .weather{ width:262px; }
+    #trivia{ min-height:0; }
+  }
+  /* The wall iPad itself: 1024x768 landscape. Compact enough that the
+     clock, weather, and all five cards fit without scrolling. */
+  @media (min-width:901px) and (max-width:1100px) and (max-height:820px){
+    body{
+      padding:10px 16px;
+      padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px), 10px);
+    }
+    .top{ margin-bottom:8px; }
+    .kicker{ font-size:12px; letter-spacing:2px; }
+    #clock{ font-size:58px; }
+    #clock .ampm{ font-size:23px; }
+    #date{ font-size:20px; }
+    .weather{ width:350px; padding:10px 16px; }
+    .weather .wlabel{ font-size:11px; }
+    #temp{ float:left; width:112px; font-size:38px; padding-top:8px; }
+    #cond{ margin-left:120px; font-size:17px; padding-top:2px; }
+    #wdetail{ margin-left:120px; font-size:13px; line-height:1.35; margin-top:2px; }
+    #wupdated{ margin-left:120px; font-size:11px; margin-top:3px; }
+    .grid{ margin:-6px; }
+    .card{ width:calc(33.333% - 12px); margin:6px; padding:12px 16px; border-radius:20px; }
+    .card.wide{ width:calc(66.666% - 12px); }
+    .card h2{ font-size:13px; margin-bottom:6px; }
+    .big{ font-size:26px; }
+    .card p{ margin:4px 0 8px; }
+    .muted{ font-size:15px; line-height:1.35; }
+    .status{ font-size:14px; line-height:1.35; min-height:0; margin-top:4px; }
+    button, .scene-btn{
+      min-height:44px; padding:9px 13px; font-size:17px;
+      margin:0 6px 7px 0; border-radius:13px;
+    }
+    button.small{ min-height:38px; padding:7px 11px; font-size:15px; margin-bottom:0; }
+    .quest{ min-height:38px; padding:7px 11px; margin-bottom:4px; font-size:16px; }
+    .xpbar-wrap{ margin:7px 0 5px; }
+    .xpline{ font-size:16px; }
+    .xpbar{ height:11px; margin-top:5px; }
+    .xpnote{ font-size:12px; margin-top:4px; }
+    #timer{ font-size:54px; margin-bottom:8px; }
+    #timer.done{ font-size:48px; }
+    #trivia{ font-size:22px; min-height:58px; }
+    #answer{ font-size:18px; }
+    .footer{ margin-top:8px; font-size:13px; }
+    .setup-details summary{ min-height:38px; padding:7px 0; }
+  }
+  @media (max-width:640px){
+    body{ padding:14px 14px 20px; }
+    .top{ display:block; }
+    .weather{ width:100%; margin-top:14px; }
+    .card,.card.wide{ width:calc(100% - 16px); }
+    #clock{ font-size:62px; }
+    .big{ font-size:27px; }
+    #timer{ font-size:66px; }
+    .footer{ display:block; }
+    .footer button{ margin-top:10px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <div class="clockbox">
+      <div class="kicker">Howler Wall &middot; Lafayette</div>
+      <div id="clock">--:--</div>
+      <div id="date">Loading the day&hellip;</div>
+    </div>
+    <button class="weather" id="weatherBtn" type="button" aria-label="Lafayette weather. Tap to refresh.">
+      <span class="wlabel">Lafayette weather</span>
+      <div id="temp">--&deg;</div>
+      <div id="cond">Checking the sky&hellip;</div>
+      <div id="wdetail"></div>
+      <div id="wupdated">Tap to refresh</div>
+    </button>
+  </div>
+
+  <div class="grid">
+
+    <section class="card wide">
+      <h2>Today at the house <span class="badge">Placeholder</span></h2>
+      <div class="big" id="greeting">Prime day, my good man.</div>
+      <p class="muted">Family notes and the grocery list aren&rsquo;t wired to an account yet, so these buttons don&rsquo;t save anything.</p>
+      <button type="button" onclick="noteTap(this)">Add family note</button>
+      <button type="button" onclick="noteTap(this)">Grocery list</button>
+      <div class="status" id="noteStatus" role="status"></div>
+    </section>
+
+    <section class="card">
+      <h2>Hue scenes <span class="badge">Shortcuts</span></h2>
+      <!-- Plain top-level anchors on purpose: the hosted page sits in a
+           sandboxed iframe, and iOS silently drops a shortcuts://
+           navigation aimed at the subframe. target="_top" sends the
+           custom scheme to Safari itself, which hands it to Shortcuts.
+           No JavaScript click handling on these links. -->
+      <a class="scene-btn" target="_top" href="shortcuts://run-shortcut?name=Howler%20Bright" aria-label="Run the Howler Bright shortcut">Bright</a><a class="scene-btn" target="_top" href="shortcuts://run-shortcut?name=Howler%20Movie" aria-label="Run the Howler Movie shortcut">Movie</a><a class="scene-btn" target="_top" href="shortcuts://run-shortcut?name=Howler%20Night" aria-label="Run the Howler Night shortcut">Night</a><a class="scene-btn" target="_top" href="shortcuts://run-shortcut?name=Howler%20Off" aria-label="Run the Howler Off shortcut">Off</a>
+      <div class="status" id="sceneStatus" role="status">Runs a Shortcut on this iPad. Create the four names once; steps are in the footer.</div>
+    </section>
+
+    <section class="card">
+      <h2>Chore quest</h2>
+      <div id="quests"></div>
+      <div class="xpbar-wrap">
+        <div class="xpline"><span id="xpTotal">0 XP</span><span class="rank" id="rank">Pup</span></div>
+        <div class="xpbar"><div id="xpfill"></div></div>
+        <div class="xpnote" id="xpNext">100 XP to the next rank. XP saves on this device.</div>
+      </div>
+      <button type="button" class="small" onclick="undoXp()">Undo last</button>
+      <button type="button" class="small" id="resetBtn" onclick="resetXp(this)">Reset XP</button>
+    </section>
+
+    <section class="card">
+      <h2>Kitchen timer</h2>
+      <div id="timer">00:00</div>
+      <button type="button" onclick="startTimer(1)">1 min</button>
+      <button type="button" onclick="startTimer(3)">3 min</button>
+      <button type="button" onclick="startTimer(5)">5 min</button>
+      <button type="button" onclick="startTimer(10)">10 min</button>
+      <button type="button" onclick="startTimer(15)">15 min</button>
+      <button type="button" onclick="startTimer(30)">30 min</button>
+      <br>
+      <button type="button" class="small" id="pauseBtn" onclick="pauseTimer()">Pause</button>
+      <button type="button" class="small" onclick="addMinute()">+1 min</button>
+      <button type="button" class="small" onclick="clearTimer()">Clear</button>
+      <div class="status" id="timerStatus" role="status"></div>
+    </section>
+
+    <section class="card">
+      <h2>Howler trivia</h2>
+      <div id="trivia"></div>
+      <div id="answer"></div>
+      <button type="button" id="revealBtn" onclick="toggleAnswer()">Reveal</button>
+      <button type="button" onclick="nextTrivia()">Next question</button>
+    </section>
+
+  </div>
+
+  <div class="footer">
+    <details class="setup-details">
+      <summary>iOS 16 wall setup + Apple Home scenes</summary>
+      <div class="setup-grid">
+        <p><strong>Wall setup (iPad 5th gen, iOS 16.7.16):</strong> In Safari, tap Share &rarr; Add to Home Screen, then open Howler Wall from the Home Screen. Set Settings &rarr; Display &amp; Brightness &rarr; Auto-Lock &rarr; Never while wall-mounted. Leave Guided Access off: it blocks the page from switching into Shortcuts, so the scene buttons would stop working. Battery: check now and then for swelling or screen lift; if it stays plugged in, use a smart plug to cycle charging instead of holding 100%.</p>
+        <p><strong>Apple Home scenes + shortcuts (create once):</strong> In Apple Home, create or confirm four scenes named <strong>Bright</strong>, <strong>Movie</strong>, <strong>Night</strong>, and <strong>Off</strong>, each with the lights you want. Then in Shortcuts on this iPad, create four shortcuts named exactly <strong>Howler Bright</strong>, <strong>Howler Movie</strong>, <strong>Howler Night</strong>, and <strong>Howler Off</strong>. Give each shortcut two actions: a <strong>Control Home</strong> action set to run the matching Apple Home scene, then a final <strong>Open App</strong> action set to Safari, which returns you to the Wall tab. Test each shortcut once from Shortcuts before using the Wall buttons. The shortcut names must match exactly, including spaces. Tapping a Wall button briefly opens Shortcuts, fires the scene, and returns to the Wall. If a shortcut reports &ldquo;Action set execution partially succeeded&rdquo; and stays in Shortcuts, an accessory in the scene isn&rsquo;t responding; remove or fix that device in Apple Home and the return step will run.</p>
+      </div>
+    </details>
+    <button type="button" class="small" id="dimBtn" onclick="toggleDim()">Night dim</button>
+  </div>
+
+</div>
+
+<script>
+/* ES5 throughout: this page has to run on an older wall iPad. */
+function $(id){ return document.getElementById(id); }
+function pad(n){ return (n < 10 ? "0" : "") + n; }
+
+/* ---------------- clock + greeting ---------------- */
+function tickClock(){
+  var now = new Date();
+  var h = now.getHours();
+  var suffix = h >= 12 ? "PM" : "AM";
+  var h12 = h % 12; if (h12 === 0) h12 = 12;
+  $("clock").innerHTML = h12 + ":" + pad(now.getMinutes()) +
+    ' <span class="ampm">' + suffix + "</span>";
+  var days = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+  var months = ["January","February","March","April","May","June","July",
+                "August","September","October","November","December"];
+  $("date").innerHTML = days[now.getDay()] + ", " + months[now.getMonth()] + " " + now.getDate();
+  var greet;
+  if (h < 5)       greet = "Still up, Reap? The pack sleeps.";
+  else if (h < 12) greet = "Prime morning, my good man.";
+  else if (h < 17) greet = "Prime afternoon, my good man.";
+  else if (h < 22) greet = "Prime evening, my good man.";
+  else             greet = "Prime night, my good man.";
+  $("greeting").innerHTML = greet;
+}
+
+/* ---------------- Lafayette weather (Open-Meteo, no key) ---------------- */
+function weatherText(code){
+  if (code === 0) return "Clear skies";
+  if (code === 1) return "Mostly clear";
+  if (code === 2) return "Partly cloudy";
+  if (code === 3) return "Overcast";
+  if (code === 45 || code === 48) return "Foggy";
+  if (code >= 51 && code <= 57) return "Drizzle";
+  if (code >= 61 && code <= 67) return "Rain";
+  if (code >= 71 && code <= 77) return "Snow";
+  if (code >= 80 && code <= 82) return "Rain showers";
+  if (code === 85 || code === 86) return "Snow showers";
+  if (code >= 95) return "Thunderstorms";
+  return "Lafayette weather";
+}
+function loadWeather(){
+  nwsTried = false;
+  var url = "https://api.open-meteo.com/v1/forecast?latitude=30.2241&longitude=-92.0198" +
+    "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m" +
+    "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
+    "&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America%2FChicago&forecast_days=1";
+  var xhr = new XMLHttpRequest();
+  xhr.open("GET", url, true);
+  xhr.onreadystatechange = function(){
+    if (xhr.readyState !== 4) return;
+    if (xhr.status >= 200 && xhr.status < 300){
+      try{
+        var d = JSON.parse(xhr.responseText);
+        var c = d.current, day = d.daily;
+        $("temp").textContent = Math.round(c.temperature_2m) + "\u00B0F";
+        $("cond").textContent = weatherText(c.weather_code);
+        var bits = [];
+        bits.push("Feels " + Math.round(c.apparent_temperature) + "\u00B0");
+        if (day && day.temperature_2m_max) bits.push("H " + Math.round(day.temperature_2m_max[0]) + "\u00B0 / L " + Math.round(day.temperature_2m_min[0]) + "\u00B0");
+        bits.push("Wind " + Math.round(c.wind_speed_10m) + " mph");
+        bits.push("Humidity " + Math.round(c.relative_humidity_2m) + "%");
+        if (day && day.precipitation_probability_max && day.precipitation_probability_max[0] != null)
+          bits.push("Rain chance " + Math.round(day.precipitation_probability_max[0]) + "%");
+        $("wdetail").textContent = bits.join(" \u00B7 ");
+        var now = new Date();
+        var h = now.getHours(), h12 = h % 12; if (h12 === 0) h12 = 12;
+        $("wupdated").innerHTML = "Updated " + h12 + ":" + pad(now.getMinutes()) + (h >= 12 ? " PM" : " AM") + " &middot; tap to refresh";
+      }catch(e){ weatherFail(); }
+    } else { weatherFail(); }
+  };
+  xhr.onerror = weatherFail;
+  xhr.send();
+}
+var nwsTried = false;
+function loadWeatherNWS(){
+  /* Fallback: National Weather Service hourly forecast for Lafayette. */
+  var xhr = new XMLHttpRequest();
+  xhr.open("GET", "https://api.weather.gov/gridpoints/LCH/105,95/forecast/hourly", true);
+  xhr.onreadystatechange = function(){
+    if (xhr.readyState !== 4) return;
+    if (xhr.status >= 200 && xhr.status < 300){
+      try{
+        var periods = JSON.parse(xhr.responseText).properties.periods;
+        var now0 = periods[0], hi = now0.temperature, lo = now0.temperature;
+        for (var i = 0; i < periods.length && i < 24; i++){
+          if (periods[i].temperature > hi) hi = periods[i].temperature;
+          if (periods[i].temperature < lo) lo = periods[i].temperature;
+        }
+        $("temp").textContent = Math.round(now0.temperature) + "\u00B0F";
+        $("cond").textContent = now0.shortForecast;
+        var bits = ["H " + hi + "\u00B0 / L " + lo + "\u00B0",
+                    "Wind " + now0.windDirection + " " + now0.windSpeed];
+        if (now0.relativeHumidity && now0.relativeHumidity.value != null)
+          bits.push("Humidity " + Math.round(now0.relativeHumidity.value) + "%");
+        if (now0.probabilityOfPrecipitation && now0.probabilityOfPrecipitation.value != null)
+          bits.push("Rain chance " + now0.probabilityOfPrecipitation.value + "%");
+        $("wdetail").textContent = bits.join(" \u00B7 ");
+        var now = new Date();
+        var h = now.getHours(), h12 = h % 12; if (h12 === 0) h12 = 12;
+        $("wupdated").innerHTML = "Updated " + h12 + ":" + pad(now.getMinutes()) + (h >= 12 ? " PM" : " AM") + " &middot; tap to refresh";
+        return;
+      }catch(e){}
+    }
+    weatherUnavailable();
+  };
+  xhr.onerror = weatherUnavailable;
+  xhr.send();
+}
+function weatherFail(){
+  if (!nwsTried){ nwsTried = true; loadWeatherNWS(); return; }
+  weatherUnavailable();
+}
+function weatherUnavailable(){
+  if ($("temp").innerHTML.indexOf("--") !== -1){
+    $("cond").innerHTML = "Weather unavailable";
+    $("wdetail").innerHTML = "Check the iPad&rsquo;s connection, then tap to try again.";
+  } else {
+    $("wupdated").innerHTML = "Refresh failed &middot; showing last weather &middot; tap to retry";
+  }
+}
+$("weatherBtn").onclick = loadWeather;
+
+/* ---------------- placeholders: notes ----------------
+   The Hue scene buttons are plain target="_top" anchors to
+   shortcuts://run-shortcut?name=... with no JavaScript handling,
+   so nothing here can swallow the tap before iOS sees it. */
+function noteTap(btn){
+  $("noteStatus").innerHTML = "\u201C" + btn.innerHTML + "\u201D isn\u2019t wired to an account yet, so nothing was saved.";
+}
+
+/* ---------------- chore quest (XP saved on this device) ---------------- */
+var QUESTS = [
+  { name: "Make the beds",      xp: 10 },
+  { name: "Clear the table",    xp: 10 },
+  { name: "Feed the wolves",    xp: 10 },
+  { name: "Tidy the entry",     xp: 15 },
+  { name: "Take the trash out", xp: 15 },
+  { name: "Read 15 minutes",    xp: 20 }
+];
+var RANKS = ["Pup","Howler","Pack Runner","Wolf Cloak","Howler Captain","Reaper of Chores"];
+var xpTotal = 0, questCounts = [], lastQuest = -1;
+
+function saveXp(){
+  try{
+    localStorage.setItem("howlerwall-xp-total", String(xpTotal));
+    localStorage.setItem("howlerwall-xp-counts", questCounts.join(","));
+  }catch(e){}
+}
+function loadXp(){
+  try{
+    xpTotal = parseInt(localStorage.getItem("howlerwall-xp-total") || "0", 10);
+    if (isNaN(xpTotal) || xpTotal < 0) xpTotal = 0;
+    var raw = (localStorage.getItem("howlerwall-xp-counts") || "").split(",");
+    for (var i = 0; i < QUESTS.length; i++){
+      var v = parseInt(raw[i] || "0", 10);
+      questCounts[i] = isNaN(v) || v < 0 ? 0 : v;
+    }
+  }catch(e){
+    xpTotal = 0;
+    for (var j = 0; j < QUESTS.length; j++) questCounts[j] = 0;
+  }
+}
+function buildQuests(){
+  var html = "";
+  for (var i = 0; i < QUESTS.length; i++){
+    html += '<button type="button" class="quest" onclick="earnXp(' + i + ')">' +
+      "<span>" + QUESTS[i].name + '<span class="qcount" id="qcount' + i + '"></span></span>' +
+      '<span class="qxp">+' + QUESTS[i].xp + " XP</span></button>";
+  }
+  $("quests").innerHTML = html;
+}
+function renderXp(){
+  for (var i = 0; i < QUESTS.length; i++){
+    $("qcount" + i).innerHTML = questCounts[i] > 0 ? "&times;" + questCounts[i] : "";
+  }
+  var level = Math.floor(xpTotal / 100);
+  var rank = RANKS[Math.min(level, RANKS.length - 1)];
+  var into = xpTotal % 100;
+  $("xpTotal").innerHTML = xpTotal + " XP";
+  $("rank").innerHTML = rank;
+  $("xpfill").style.width = into + "%";
+  $("xpNext").innerHTML = (level >= RANKS.length - 1 && into === 0 && xpTotal > 0)
+    ? "Top rank held. Prime work, Reap. XP saves on this device."
+    : (100 - into) + " XP to " + RANKS[Math.min(level + 1, RANKS.length - 1)] + ". XP saves on this device.";
+}
+function earnXp(i){
+  xpTotal += QUESTS[i].xp;
+  questCounts[i]++;
+  lastQuest = i;
+  saveXp(); renderXp();
+  disarmReset();
+}
+function undoXp(){
+  if (lastQuest < 0) return;
+  xpTotal = Math.max(0, xpTotal - QUESTS[lastQuest].xp);
+  questCounts[lastQuest] = Math.max(0, questCounts[lastQuest] - 1);
+  lastQuest = -1;
+  saveXp(); renderXp();
+}
+var resetArmed = false, resetTimer = null;
+function disarmReset(){
+  resetArmed = false;
+  $("resetBtn").innerHTML = "Reset XP";
+  $("resetBtn").className = "small";
+  if (resetTimer) clearTimeout(resetTimer);
+}
+function resetXp(btn){
+  if (!resetArmed){
+    resetArmed = true;
+    btn.innerHTML = "Tap again to reset";
+    btn.className = "small on";
+    resetTimer = setTimeout(disarmReset, 4000);
+    return;
+  }
+  xpTotal = 0; lastQuest = -1;
+  for (var i = 0; i < QUESTS.length; i++) questCounts[i] = 0;
+  saveXp(); renderXp(); disarmReset();
+}
+
+/* ---------------- kitchen timer ---------------- */
+var timerId = null, secondsLeft = 0, timerRunning = false, audioCtx = null;
+function ensureAudio(){
+  try{
+    if (!audioCtx){
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  }catch(e){}
+}
+function chime(){
+  if (!audioCtx) return;
+  try{
+    var t = audioCtx.currentTime;
+    for (var i = 0; i < 3; i++){
+      var osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = "sine"; osc.frequency.value = 880;
+      gain.gain.setValueAtTime(0.0001, t + i * 0.45);
+      gain.gain.exponentialRampToValueAtTime(0.35, t + i * 0.45 + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.45 + 0.38);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(t + i * 0.45); osc.stop(t + i * 0.45 + 0.42);
+    }
+  }catch(e){}
+}
+function renderTimer(){
+  var el = $("timer");
+  if (el.className !== "done")
+    el.innerHTML = pad(Math.floor(secondsLeft / 60)) + ":" + pad(secondsLeft % 60);
+}
+function startTimer(minutes){
+  ensureAudio();
+  stopTicking();
+  secondsLeft = minutes * 60;
+  $("timer").className = "";
+  $("timerStatus").innerHTML = minutes + " minute timer running.";
+  $("pauseBtn").innerHTML = "Pause";
+  renderTimer(); runTicking();
+}
+function runTicking(){
+  timerRunning = true;
+  timerId = setInterval(function(){
+    secondsLeft--;
+    if (secondsLeft <= 0){
+      secondsLeft = 0;
+      stopTicking();
+      var el = $("timer");
+      el.className = "done"; el.innerHTML = "DONE";
+      $("timerStatus").innerHTML = "Timer done. Come and get it.";
+      chime();
+      return;
+    }
+    renderTimer();
+  }, 1000);
+}
+function stopTicking(){
+  if (timerId) clearInterval(timerId);
+  timerId = null; timerRunning = false;
+}
+function pauseTimer(){
+  if (secondsLeft <= 0) return;
+  if (timerRunning){
+    stopTicking();
+    $("pauseBtn").innerHTML = "Resume";
+    $("timerStatus").innerHTML = "Paused.";
+  } else {
+    ensureAudio();
+    $("timer").className = "";
+    runTicking();
+    $("pauseBtn").innerHTML = "Pause";
+    $("timerStatus").innerHTML = "Running again.";
+  }
+}
+function addMinute(){
+  if ($("timer").className === "done") $("timer").className = "";
+  secondsLeft += 60;
+  renderTimer();
+  if (!timerRunning && secondsLeft > 0){
+    ensureAudio(); runTicking();
+    $("pauseBtn").innerHTML = "Pause";
+    $("timerStatus").innerHTML = "Minute added. Running.";
+  } else {
+    $("timerStatus").innerHTML = "Minute added.";
+  }
+}
+function clearTimer(){
+  stopTicking();
+  secondsLeft = 0;
+  $("timer").className = "";
+  $("pauseBtn").innerHTML = "Pause";
+  $("timerStatus").innerHTML = "";
+  renderTimer();
+}
+
+/* ---------------- Howler trivia ---------------- */
+var TRIVIA = [
+  ["What does \u201Cprime\u201D mean in Gold slang?", "Good or great. Prime work, Reap."],
+  ["What is a \u201Cpixie\u201D in Red Rising slang?", "An insult: someone acting weak, soft, or cowardly."],
+  ["What prefix do Golds use the way we use \u201Cdamn\u201D or \u201Cbloody\u201D?", "\u201CGory\u201D: gorydamn, goryhell, gorywell."],
+  ["Who leads the Howlers?", "Sevro au Barca, the Goblin himself."],
+  ["What is Darrow\u2019s battlefield nickname?", "The Reaper."],
+  ["What weapon is a Gold\u2019s signature dueling blade?", "The razor: a blade that can go rigid or whip-like."],
+  ["Which Color sits at the top of the Society\u2019s hierarchy?", "Gold."],
+  ["Which Color mines helium-3 beneath the surface of Mars?", "Red."],
+  ["Where do young Golds fight for their place in the hierarchy?", "The Institute."],
+  ["What does Sevro wear draped over his armor?", "A wolf cloak, pelt and all."],
+  ["What is Sevro\u2019s other nickname?", "The Goblin."],
+  ["What planet is Darrow from?", "Mars, from the mines of Lykos."]
+];
+var triviaIndex = Math.floor(Math.random() * TRIVIA.length);
+function showTrivia(){
+  $("trivia").innerHTML = TRIVIA[triviaIndex][0];
+  $("answer").innerHTML = TRIVIA[triviaIndex][1];
+  $("answer").style.display = "none";
+  $("revealBtn").innerHTML = "Reveal";
+}
+function toggleAnswer(){
+  var el = $("answer");
+  var showing = el.style.display === "block";
+  el.style.display = showing ? "none" : "block";
+  $("revealBtn").innerHTML = showing ? "Reveal" : "Hide";
+}
+function nextTrivia(){
+  var next = triviaIndex;
+  while (TRIVIA.length > 1 && next === triviaIndex)
+    next = Math.floor(Math.random() * TRIVIA.length);
+  triviaIndex = next;
+  showTrivia();
+}
+
+/* ---------------- night dim ---------------- */
+function toggleDim(){
+  var on = document.body.className.indexOf("dim") === -1;
+  document.body.className = on ? "dim" : "";
+  $("dimBtn").innerHTML = on ? "Brighten" : "Night dim";
+  $("dimBtn").className = on ? "small on" : "small";
+}
+
+/* ---------------- go ---------------- */
+tickClock();
+setInterval(tickClock, 1000);
+loadWeather();
+setInterval(loadWeather, 15 * 60 * 1000);
+loadXp();
+buildQuests();
+renderXp();
+renderTimer();
+showTrivia();
+/* Keep the wall screen awake where the browser supports it. */
+try{
+  if (navigator.wakeLock && navigator.wakeLock.request)
+    navigator.wakeLock.request("screen").catch(function(){});
+}catch(e){}
+</script>
+</body>
+</html>
