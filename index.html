@@ -26,6 +26,7 @@
     --ink:#fff6df; --muted:#ddd2bc; --faint:#c2b49a;
     --gold:#ffc95e; --gold-bg:#f2b33d; --gold-ink:#1c1300;
     --teal:#5fd8c9; --btn:rgba(36,46,60,.92); --btn-line:#647b93; --btn-ink:#fff6df;
+    --lamp-bg:#2b3a4d; --lamp-ink:#fff6df; --lamp-line:#93aCC2;
     --track:#364453; --danger:#ff9a8a; --shadow:rgba(0,0,0,.55);
   }
   body.dim{
@@ -33,6 +34,7 @@
     --ink:#cbbd97; --muted:#9a8f74; --faint:#7d7460;
     --gold:#a87e2a; --gold-bg:#a87e2a; --gold-ink:#0d0900;
     --teal:#2e7d74; --btn:#111922; --btn-line:#26333f; --btn-ink:#cbbd97;
+    --lamp-bg:#18222e; --lamp-ink:#e8dcc0; --lamp-line:#54687c;
     --track:#1a242f; --danger:#c25b53; --shadow:rgba(0,0,0,.65);
   }
   *{ -webkit-box-sizing:border-box; box-sizing:border-box; -webkit-tap-highlight-color:rgba(0,0,0,0); }
@@ -137,9 +139,58 @@
     @keyframes blink{ to{ visibility:hidden; } }
   }
 
-  /* ---------- trivia ---------- */
-  #trivia{ font-size:26px; line-height:1.35; font-weight:700; min-height:106px; }
-  #answer{ display:none; margin:10px 0 14px; color:var(--teal); font-size:21px; font-weight:700; line-height:1.4; }
+  /* ---------- right column: compact trivia over the O Lamp ----------
+     The stack takes the old trivia card's slot in the grid row, so the
+     row height (set by Chore quest) is unchanged. Trivia gets about
+     half the column; the lamp panel fills the rest. */
+  .stack{
+    width:calc(33.333% - 16px); margin:8px;
+    display:-webkit-flex; display:flex;
+    -webkit-flex-direction:column; flex-direction:column;
+  }
+  .stack .card{ width:auto; margin:0; }
+  .stack .card + .card{ margin-top:16px; }
+  .trivia-card{
+    -webkit-flex:0 0 calc(50% - 8px); flex:0 0 calc(50% - 8px);
+    display:-webkit-flex; display:flex;
+    -webkit-flex-direction:column; flex-direction:column;
+  }
+  #trivia{ font-size:20px; line-height:1.3; font-weight:700; }
+  #answer{ display:none; margin:8px 0 0; color:var(--teal); font-size:17px; font-weight:700; line-height:1.35; }
+  .trivia-btns{ margin-top:auto; padding-top:10px; }
+  .trivia-btns button{ margin-bottom:0; }
+
+  /* The O Lamp is a light-switch compromise: one clear label and two
+     huge, identical tap targets. Same style for ON and OFF on purpose:
+     the page cannot read the lamp's real state, so neither side is
+     highlighted as if it were current. */
+  .lamp-card{
+    -webkit-flex:1; flex:1;
+    display:-webkit-flex; display:flex;
+    -webkit-flex-direction:column; flex-direction:column;
+  }
+  .lamp-card .lamp-label{
+    margin:0 0 10px; font-size:30px; line-height:1.1; font-weight:800;
+    letter-spacing:1px; text-transform:none; color:var(--gold);
+  }
+  .lamp-btns{
+    -webkit-flex:1; flex:1;
+    display:-webkit-flex; display:flex;
+  }
+  .olamp-btn{
+    -webkit-flex:1; flex:1;
+    display:-webkit-flex; display:flex;
+    -webkit-align-items:center; align-items:center;
+    -webkit-justify-content:center; justify-content:center;
+    min-height:108px; padding:16px 10px;
+    border:2px solid var(--lamp-line); border-radius:18px;
+    background:var(--lamp-bg); color:var(--lamp-ink);
+    font-size:38px; font-weight:800; letter-spacing:2px;
+    text-align:center; text-decoration:none;
+  }
+  .olamp-btn + .olamp-btn{ margin-left:12px; }
+  .olamp-btn:active{ background:var(--gold-bg); color:var(--gold-ink); border-color:var(--gold-bg); }
+  .olamp-btn:focus-visible{ outline:3px solid var(--teal); outline-offset:2px; }
 
   .footer{
     margin-top:16px; color:var(--faint); font-size:15px; line-height:1.5;
@@ -165,24 +216,6 @@
     -webkit-flex-wrap:wrap; flex-wrap:wrap; -webkit-flex:none; flex:none;
   }
   .footer-controls button{ margin:0; }
-  .ceiling{
-    display:-webkit-inline-flex; display:inline-flex; -webkit-align-items:center; align-items:center;
-    margin-right:10px;
-  }
-  .ceiling-label{
-    color:var(--gold); font-size:13px; font-weight:800; letter-spacing:2px;
-    text-transform:uppercase; margin-right:8px;
-  }
-  .ceiling-btn{
-    display:inline-block; min-height:48px; min-width:58px; padding:12px 16px;
-    border:1px solid var(--btn-line); background:var(--btn); color:var(--btn-ink);
-    font-size:16px; font-weight:800; letter-spacing:1px; text-align:center;
-    text-decoration:none; text-shadow:none;
-  }
-  .ceiling-btn:first-of-type{ border-radius:13px 0 0 13px; }
-  .ceiling-btn:last-of-type{ border-radius:0 13px 13px 0; border-left:none; }
-  .ceiling-btn:active{ background:var(--gold-bg); color:var(--gold-ink); border-color:var(--gold-bg); }
-  .ceiling-btn:focus-visible{ outline:3px solid var(--teal); outline-offset:2px; }
 
   /* ---------- smaller widths ---------- */
   @media (max-width:1100px){
@@ -198,7 +231,8 @@
     #clock .ampm{ font-size:26px; }
     #date{ font-size:22px; }
     .weather{ width:262px; }
-    #trivia{ min-height:0; }
+    .stack{ width:calc(50% - 16px); }
+    .trivia-card{ -webkit-flex:none; flex:none; }
   }
   /* The wall iPad itself: 1024x768 landscape. Compact enough that the
      clock, weather, and all five cards fit without scrolling. */
@@ -239,19 +273,23 @@
     .xpnote{ font-size:12px; margin-top:4px; }
     #timer{ font-size:54px; margin-bottom:8px; }
     #timer.done{ font-size:48px; }
-    #trivia{ font-size:22px; min-height:58px; }
-    #answer{ font-size:18px; }
+    .stack{ width:calc(33.333% - 12px); margin:6px; }
+    .stack .card + .card{ margin-top:12px; }
+    .trivia-card{ -webkit-flex:0 0 calc(50% - 6px); flex:0 0 calc(50% - 6px); }
+    #trivia{ font-size:18px; }
+    #answer{ font-size:16px; }
+    .lamp-card .lamp-label{ font-size:26px; margin-bottom:8px; }
+    .olamp-btn{ min-height:96px; font-size:34px; border-radius:16px; }
     .footer{ margin-top:8px; font-size:13px; }
     .setup-details summary{ min-height:38px; padding:7px 0; }
-    .ceiling{ margin-right:8px; }
-    .ceiling-label{ font-size:11px; letter-spacing:1px; margin-right:6px; }
-    .ceiling-btn{ min-height:38px; min-width:50px; padding:9px 12px; font-size:15px; }
   }
   @media (max-width:640px){
     body{ padding:14px 14px 20px; }
     .top{ display:block; }
     .weather{ width:100%; margin-top:14px; }
     .card,.card.wide{ width:calc(100% - 16px); }
+    .stack{ width:calc(100% - 16px); }
+    .olamp-btn{ min-height:104px; font-size:32px; }
     .crest{ width:64px; height:64px; margin-right:12px; }
     #clock{ font-size:62px; }
     .big{ font-size:27px; }
@@ -333,13 +371,28 @@
       <div class="status" id="timerStatus" role="status"></div>
     </section>
 
-    <section class="card">
-      <h2>Howler trivia</h2>
-      <div id="trivia"></div>
-      <div id="answer"></div>
-      <button type="button" id="revealBtn" onclick="toggleAnswer()">Reveal</button>
-      <button type="button" onclick="nextTrivia()">Next question</button>
-    </section>
+    <div class="stack">
+      <section class="card trivia-card">
+        <h2>Howler trivia</h2>
+        <div id="trivia"></div>
+        <div id="answer"></div>
+        <div class="trivia-btns">
+          <button type="button" class="small" id="revealBtn" onclick="toggleAnswer()">Reveal</button>
+          <button type="button" class="small" onclick="nextTrivia()">Next question</button>
+        </div>
+      </section>
+
+      <section class="card lamp-card" role="group" aria-label="O Lamp">
+        <h2 class="lamp-label">O Lamp</h2>
+        <!-- Plain top-level anchors, same as the scene buttons: no
+             JavaScript click handling, so iOS hands the shortcuts://
+             scheme straight to Shortcuts. No state highlight: the page
+             cannot read the lamp's actual Apple Home state. -->
+        <div class="lamp-btns">
+          <a class="olamp-btn" target="_top" href="shortcuts://run-shortcut?name=Howler%20O%20Lamp%20On" aria-label="Run the Howler O Lamp On shortcut to turn the Hue White Lamp on">ON</a><a class="olamp-btn" target="_top" href="shortcuts://run-shortcut?name=Howler%20O%20Lamp%20Off" aria-label="Run the Howler O Lamp Off shortcut to turn the Hue White Lamp off">OFF</a>
+        </div>
+      </section>
+    </div>
 
   </div>
 
@@ -348,18 +401,10 @@
       <summary>iOS 16 wall setup + Apple Home scenes</summary>
       <div class="setup-grid">
         <p><strong>Wall setup (iPad 5th gen, iOS 16.7.16):</strong> In Safari, tap Share &rarr; Add to Home Screen, then open Howler Wall from the Home Screen. Set Settings &rarr; Display &amp; Brightness &rarr; Auto-Lock &rarr; Never while wall-mounted. Leave Guided Access off: it blocks the page from switching into Shortcuts, so the scene buttons would stop working. Battery: check now and then for swelling or screen lift; if it stays plugged in, use a smart plug to cycle charging instead of holding 100%.</p>
-        <p><strong>Apple Home scenes + shortcuts (create once):</strong> In Apple Home, create or confirm four scenes named <strong>Bright</strong>, <strong>Movie</strong>, <strong>Night</strong>, and <strong>Off</strong>, each with the lights you want. Then in Shortcuts on this iPad, create four shortcuts named exactly <strong>Howler Bright</strong>, <strong>Howler Movie</strong>, <strong>Howler Night</strong>, and <strong>Howler Off</strong>. Give each shortcut two actions: a <strong>Control Home</strong> action set to run the matching Apple Home scene, then a final <strong>Open App</strong> action set to Safari, which returns you to the Wall tab. For the ceiling toggle, create two more shortcuts named exactly <strong>Howler Ceiling On</strong> and <strong>Howler Ceiling Off</strong>. Give each the same two actions: a <strong>Control Home</strong> action setting the ceiling accessory on or off respectively, then a final <strong>Open App</strong> action set to Safari, which returns you to the Wall tab. Test each shortcut once from Shortcuts before using the Wall buttons. The shortcut names must match exactly, including spaces. Tapping a Wall button briefly opens Shortcuts, fires the scene or ceiling change, and returns to the Wall. If a shortcut reports &ldquo;Action set execution partially succeeded&rdquo; and stays in Shortcuts, an accessory in the scene (or the ceiling accessory) isn&rsquo;t responding; remove or fix that device in Apple Home and the return step will run.</p>
+        <p><strong>Apple Home scenes + shortcuts (create once):</strong> In Apple Home, create or confirm four scenes named <strong>Bright</strong>, <strong>Movie</strong>, <strong>Night</strong>, and <strong>Off</strong>, each with the lights you want. Then in Shortcuts on this iPad, create four shortcuts named exactly <strong>Howler Bright</strong>, <strong>Howler Movie</strong>, <strong>Howler Night</strong>, and <strong>Howler Off</strong>. Give each shortcut two actions: a <strong>Control Home</strong> action set to run the matching Apple Home scene, then a final <strong>Open App</strong> action set to Safari, which returns you to the Wall tab. For the O Lamp toggle, create two more shortcuts named exactly <strong>Howler O Lamp On</strong> and <strong>Howler O Lamp Off</strong>. Give each the same two actions: a <strong>Control Home</strong> action setting the Hue White Lamp on or off respectively, then a final <strong>Open App</strong> action set to Safari, which returns you to the Wall tab. Test each shortcut once from Shortcuts before using the Wall buttons. The shortcut names must match exactly, including spaces. Tapping a Wall button briefly opens Shortcuts, fires the scene or lamp change, and returns to the Wall. If a shortcut reports &ldquo;Action set execution partially succeeded&rdquo; and stays in Shortcuts, an accessory in the scene (or the Hue White Lamp) isn&rsquo;t responding; remove or fix that device in Apple Home and the return step will run.</p>
       </div>
     </details>
     <div class="footer-controls">
-      <!-- Plain top-level anchors, same as the scene buttons: no
-           JavaScript click handling, so iOS hands the shortcuts://
-           scheme straight to Shortcuts. No state highlight: the page
-           cannot read the ceiling's actual Apple Home state. -->
-      <div class="ceiling" role="group" aria-label="Ceiling">
-        <span class="ceiling-label">Ceiling</span>
-        <a class="ceiling-btn" target="_top" href="shortcuts://run-shortcut?name=Howler%20Ceiling%20On" aria-label="Run the Howler Ceiling On shortcut to turn the ceiling on">ON</a><a class="ceiling-btn" target="_top" href="shortcuts://run-shortcut?name=Howler%20Ceiling%20Off" aria-label="Run the Howler Ceiling Off shortcut to turn the ceiling off">OFF</a>
-      </div>
       <button type="button" class="small" id="dimBtn" onclick="toggleDim()">Night dim</button>
     </div>
   </div>
